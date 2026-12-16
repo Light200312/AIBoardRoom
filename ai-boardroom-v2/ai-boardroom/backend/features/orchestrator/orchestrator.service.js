@@ -14,7 +14,7 @@
 
 import Agent from "../agent/agent.model.js";
 import { runAgentStep } from "../agent/agentRuntime.service.js";
-import { resolveAgentModelConfig } from "../../shared/agentModelRegistry.js";
+import { resolveAgentModelConfig, resolveProviderOverride } from "../../shared/agentModelRegistry.js";
 import { callOrchestratorLLM } from "../../shared/llmClient.js";
 import { truncateText, generateMessageId } from "../../shared/helpers.js";
 import {
@@ -363,7 +363,16 @@ function resolveConversationScope({ taskGoal, topic, sessionId, messages }) {
  * @param {string} config.ollamaModel - Optional local model override
  * @returns {Object} { agentId, reason } - Selected agent and selection rationale
  */
-async function selectNextAgent({ taskGoal, messages, candidates, lastSpeakerId = "", ollamaModel = "", whiteboardContext = "" }) {
+async function selectNextAgent({
+  taskGoal,
+  messages,
+  candidates,
+  lastSpeakerId = "",
+  ollamaModel = "",
+  whiteboardContext = "",
+  localApiProvider = "",
+  providerOverride = "",
+}) {
   // Build detailed profiles showing each agent's participation history
   const profiles = buildCandidateProfiles(candidates, messages);
   // Get recent speakers to inform the LLM
@@ -401,7 +410,14 @@ Rules:
   // Call the LLM with low temperature for deterministic selection
   let raw = "";
   try {
-    raw = await callOrchestratorLLM({ system, prompt, temperature: 0.2, ollamaModel });
+    raw = await callOrchestratorLLM({
+      system,
+      prompt,
+      temperature: 0.2,
+      ollamaModel,
+      localApiProvider,
+      providerOverride,
+    });
   } catch (error) {
     console.warn("Dynamic speaker selection failed; using fair rotation:", error.message);
   }
@@ -524,6 +540,7 @@ async function orchestrateTask({
   // Analyze existing conversation to find context
   const lastSpeakerId = getLastSpeakingAgentId(messages, candidates);
   const mode = resolveOrchestratorMode(orchestratorMode);
+  const providerOverride = resolveProviderOverride(apiRoutingMode);
   const scope = resolveConversationScope({ taskGoal, topic, sessionId, messages });
   const candidateProfiles = buildCandidateProfiles(candidates, messages);
 
@@ -559,7 +576,16 @@ async function orchestrateTask({
   let nextAgent;
   if (mode === "dynamic") {
     // Use LLM-based intelligent selection
-    nextAgent = await selectNextAgent({ taskGoal, messages, candidates, lastSpeakerId, ollamaModel, whiteboardContext });
+    nextAgent = await selectNextAgent({
+      taskGoal,
+      messages,
+      candidates,
+      lastSpeakerId,
+      ollamaModel,
+      whiteboardContext,
+      localApiProvider,
+      providerOverride,
+    });
   } else {
     // Use fast round-robin selection
     const rotated = pickNextByRotation(candidates, lastSpeakerId);
@@ -594,6 +620,7 @@ async function orchestrateTask({
       sessionId: scope.sessionId,
       discussionMode,
       toolCallingEnabled,
+      localApiProvider,
     });
   } catch (_) {
     // Graceful fallback if agent fails
@@ -616,7 +643,14 @@ async function orchestrateTask({
   // problem/question, or resolve an existing one) before picking who speaks next.
   let suggestVerdict = false;
   if (isBoardroom && whiteboard) {
-    const ops = await planWhiteboardUpdate({ taskGoal, board: whiteboard, latestMessage: agentMessage, ollamaModel });
+    const ops = await planWhiteboardUpdate({
+      taskGoal,
+      board: whiteboard,
+      latestMessage: agentMessage,
+      ollamaModel,
+      localApiProvider,
+      providerOverride,
+    });
     if (ops.length) {
       // Every AI-generated board update originates in this agent turn. Persist
       // that link so a Whiteboard card can take the founder directly back to
@@ -644,7 +678,16 @@ async function orchestrateTask({
   // Look ahead to the next agent (helps users know what's coming)
   let upcomingAgent, upcomingReason;
   if (mode === "dynamic") {
-    const upcoming = await selectNextAgent({ taskGoal, messages, candidates, lastSpeakerId: String(selected.id), ollamaModel, whiteboardContext });
+    const upcoming = await selectNextAgent({
+      taskGoal,
+      messages,
+      candidates,
+      lastSpeakerId: String(selected.id),
+      ollamaModel,
+      whiteboardContext,
+      localApiProvider,
+      providerOverride,
+    });
     upcomingAgent = candidates.find((c) => String(c.id) === String(upcoming.agentId)) || 
                     pickFairFallbackCandidate({ candidates, messages, lastSpeakerId: String(selected.id) });
     upcomingReason = upcoming.reason || "Dynamic selection.";

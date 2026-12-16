@@ -202,7 +202,14 @@ function buildWhiteboardContextText(board) {
  * turn should change the whiteboard. Mirrors the JSON-planner pattern used by
  * agentRuntime's tool planner. Never throws — falls back to no-ops on failure.
  */
-async function planWhiteboardUpdate({ taskGoal, board, latestMessage, ollamaModel = "" }) {
+async function planWhiteboardUpdate({
+  taskGoal,
+  board,
+  latestMessage,
+  ollamaModel = "",
+  localApiProvider = "",
+  providerOverride = "",
+}) {
   const system =
     "You maintain the shared Whiteboard for a startup Boardroom debate. You update it only when the latest turn " +
     "genuinely raises a new flaw/question or resolves an existing one. Be conservative — most turns need zero ops.";
@@ -226,7 +233,14 @@ Decide whether to update the whiteboard. Rules:
 {"ops":[{"type":"add_problem","text":"...","raisedBy":"${latestMessage.speakerName}"}]}`;
 
   try {
-    const raw = await callOrchestratorLLM({ system, prompt, temperature: 0.2, ollamaModel });
+    const raw = await callOrchestratorLLM({
+      system,
+      prompt,
+      temperature: 0.2,
+      ollamaModel,
+      localApiProvider,
+      providerOverride,
+    });
     const json = extractFirstJsonObject(raw);
     if (!json) return [];
     const parsed = JSON.parse(json);

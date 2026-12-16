@@ -60,9 +60,9 @@ const API_PROVIDERS = [
 // Sub-providers available through the local API bridge (http://localhost:8000)
 const LOCAL_API_PROVIDERS = [
   { id: "chatgpt", label: "ChatGPT" },
+  { id: "claude", label: "Claude" },
   { id: "gemini", label: "Gemini" },
   { id: "grok", label: "Grok" },
-  { id: "claude", label: "Claude" },
   { id: "deepseek", label: "DeepSeek" },
 ];
 
@@ -94,6 +94,7 @@ function ProfilePage({ onBack }) {
 
   const isSingleMode = aiMode === "single";
   const isLocalApi = defaultApi === "localapi";
+  const selectedLocalProvider = LOCAL_API_PROVIDERS.find((provider) => provider.id === localApiProvider);
 
   const apiModes = [
     { id: "persona", label: "Per Personality" },
@@ -206,12 +207,13 @@ function ProfilePage({ onBack }) {
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Local API Provider</h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Choose which AI provider the local bridge (port 8000) uses first. Falls back to Gemini automatically if the primary fails.
+              The selected provider ID is sent to the backend local API bridge. Gemini is tried next if the selected provider fails, unless Gemini is already selected.
             </p>
           </div>
           <div className="rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-4 space-y-3">
             <p className="text-xs font-mono text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-              Primary → fallback: {localApiProvider} → gemini
+              Backend provider: {selectedLocalProvider?.label || "ChatGPT"} ({localApiProvider || "chatgpt"})
+              {localApiProvider !== "gemini" ? " → Gemini fallback (gemini)" : ""}
             </p>
             <div className="grid gap-2 sm:grid-cols-3">
               {LOCAL_API_PROVIDERS.map((option) => {

@@ -4,7 +4,7 @@
 
 import Agent from "./agent.model.js";
 import { callAgentLLM } from "../../shared/llmClient.js";
-import { resolveAgentModelConfig } from "../../shared/agentModelRegistry.js";
+import { resolveAgentModelConfig, resolveProviderOverride } from "../../shared/agentModelRegistry.js";
 import { buildContextSummary } from "../../shared/memoryService.js";
 import { executeToolCall, buildToolCatalogText, getPreferredToolsForMode } from "../../tools/tools.js";
 import { extractFirstJsonObject, generateMessageId, truncateText } from "../../shared/helpers.js";
@@ -38,6 +38,7 @@ function sanitizePlannedToolCalls(rawToolCalls = [], discussionMode = "") {
 async function planToolCalls({
   provider,
   model,
+  localApiProvider,
   system,
   taskGoal,
   messages,
@@ -71,7 +72,14 @@ Rules:
 {"needsTools":true,"topicType":"medical","reason":"short reason","toolCalls":[{"tool":"medical_search","arguments":{"query":"...","max_results":2}}]}
 - If no tool is needed, return {"needsTools":false,"topicType":"general","reason":"...", "toolCalls":[]}.`;
 
-  const raw = await callAgentLLM({ provider, model, system, prompt, temperature: Math.min(0.25, temperature) });
+  const raw = await callAgentLLM({
+    provider,
+    model,
+    localApiProvider,
+    system,
+    prompt,
+    temperature: Math.min(0.25, temperature),
+  });
   const json = extractFirstJsonObject(raw);
   if (!json) return { needsTools: false, topicType: "general", reason: "Planner returned no JSON.", toolCalls: [] };
 
@@ -91,6 +99,7 @@ Rules:
 async function maybeRunTools({
   provider,
   model,
+  localApiProvider,
   system,
   taskGoal,
   messages,
@@ -106,6 +115,7 @@ async function maybeRunTools({
   const toolPlan = await planToolCalls({
     provider,
     model,
+    localApiProvider,
     system,
     taskGoal,
     messages,
@@ -142,7 +152,7 @@ async function maybeRunTools({
 async function runAgentStep({
   agentId, taskGoal, messages, outputConstraints, temperature = 0.5,
   apiRoutingMode = "persona", ollamaModel = "", memoryMode = "minimal", topic = "", sessionId = "",
-  discussionMode = "", toolCallingEnabled = false,
+  discussionMode = "", toolCallingEnabled = false, localApiProvider = "",
 }) {
   const agent = await Agent.findOne({ id: agentId }).lean();
   if (!agent) throw new Error(`Agent not found: ${agentId}`);
@@ -156,11 +166,20 @@ async function runAgentStep({
   ].filter(Boolean);
 
   const system = `You are ${agent.name}, role: ${agent.role}.\n${personaLines.join("\n")}\nStay within this persona and constraints.`;
-  const { contextSummary } = await buildContextSummary({ taskGoal, topic, sessionId, messages, memoryMode });
+  const { contextSummary } = await buildContextSummary({
+    taskGoal,
+    topic,
+    sessionId,
+    messages,
+    memoryMode,
+    localApiProvider,
+    providerOverride: resolveProviderOverride(apiRoutingMode),
+  });
   const modelConfig = resolveAgentModelConfig(agent.id, apiRoutingMode, ollamaModel);
   const { toolCalls, toolContextBlock, toolPlan } = await maybeRunTools({
     provider: modelConfig.provider,
     model: modelConfig.model,
+    localApiProvider,
     system,
     taskGoal,
     messages,
@@ -183,6 +202,7 @@ If tool results were provided, use them naturally, mention uncertainty where app
     system,
     prompt,
     temperature,
+    localApiProvider,
   });
 
   return {

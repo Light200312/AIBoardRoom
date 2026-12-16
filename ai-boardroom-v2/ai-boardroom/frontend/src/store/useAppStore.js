@@ -207,12 +207,15 @@ const useAppStore = create(
       generateBoardroomVerdict: async ({ sessionId, topic, messages }) => {
         const token = get().token;
         if (!token) throw new Error("Not authenticated.");
+        const { aiMode, defaultApi, apiRoutingMode, localApiProvider, ollamaModel } = get();
         const { verdict } = await api.generateBoardroomVerdict(
           {
             sessionId,
             topic,
             messages,
-            ollamaModel: get().ollamaModel,
+            apiRoutingMode: aiMode === "single" ? defaultApi : apiRoutingMode,
+            localApiProvider,
+            ollamaModel,
           },
           token
         );

@@ -10,7 +10,13 @@ function summarizeDiscussion(messages = []) {
     .join("\n");
 }
 
-async function generateBoardroomVerdict({ topic, messages = [], ollamaModel = "" }) {
+async function generateBoardroomVerdict({
+  topic,
+  messages = [],
+  ollamaModel = "",
+  localApiProvider = "",
+  providerOverride = "",
+}) {
   const discussion = summarizeDiscussion(messages);
   const system = "You are a business analysis panel delivering a structured Idea Validation verdict. Return strict JSON only.";
   const prompt = `Business idea: "${topic}"
@@ -41,7 +47,14 @@ Deliver a structured boardroom verdict with scores and analysis. Return JSON:
   "councilNotes": "Additional context or conditions for the verdict"
 }`;
 
-  const raw = await callOrchestratorLLM({ system, prompt, temperature: 0.3, ollamaModel });
+  const raw = await callOrchestratorLLM({
+    system,
+    prompt,
+    temperature: 0.3,
+    ollamaModel,
+    localApiProvider,
+    providerOverride,
+  });
   const jsonText = extractFirstJsonObject(raw);
   const parsed = JSON.parse(jsonText || "{}");
   return {

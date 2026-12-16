@@ -24,6 +24,7 @@ const HAS_OPENROUTER_KEY = getOpenRouterApiKeys().length > 0;
 const HAS_QWEN_KEY = Boolean(process.env.QWEN_API_KEY);
 const LOCAL_API_URL = process.env.LOCAL_API_URL || "http://localhost:8000/api/ask";
 const LOCAL_API_ENABLED = process.env.LOCAL_API_ENABLED === "true";
+const LOCAL_API_PROVIDERS = new Set(["chatgpt", "claude", "gemini", "grok", "deepseek"]);
 const ORCHESTRATOR_PROVIDER =
   process.env.ORCHESTRATOR_PROVIDER ||
   (LOCAL_API_ENABLED ? "localapi" : HAS_QWEN_KEY ? "qwen" : HAS_OPENROUTER_KEY ? "openrouter" : "");
@@ -193,13 +194,15 @@ async function callDeepSeek({ system, prompt, model = DEEPSEEK_MODEL, temperatur
 }
 
 async function callLocalApi({ system, prompt, localApiProvider = "" }) {
-  // Calls the local FastAPI bridge at http://localhost:8000/api/ask
-  // Tries the user-selected provider first, then gemini as fallback.
-  const preferred = localApiProvider && localApiProvider !== "gemini" ? localApiProvider : "chatgpt";
-  const LOCAL_PROVIDERS = [preferred, "gemini"].filter((v, i, arr) => arr.indexOf(v) === i);
+  const preferred = String(localApiProvider || "chatgpt").trim().toLowerCase();
+  if (!LOCAL_API_PROVIDERS.has(preferred)) {
+    throw new Error(`Unsupported local API provider "${preferred}".`);
+  }
+  console.info(`Using local API provider "${preferred}".`);
+  const providers = preferred === "gemini" ? ["gemini"] : [preferred, "gemini"];
   let lastError = null;
 
-  for (const localProvider of LOCAL_PROVIDERS) {
+  for (const localProvider of providers) {
     try {
       const fullPrompt = system ? `${system}\n\n${prompt}` : prompt;
       const response = await axios.post(
@@ -362,11 +365,20 @@ async function callAgentLLM({ provider, model, system, prompt, temperature = 0.4
   return "I could not reach the model right now. Please continue and I will respond on the next turn.";
 }
 
-async function callOrchestratorLLM({ system, prompt, temperature = 0.4, ollamaModel = "", localApiProvider = "" }) {
-  const strictProviderCandidates = getStrictProviderList(process.env.ORCHESTRATOR_PROVIDER);
+async function callOrchestratorLLM({
+  system,
+  prompt,
+  temperature = 0.4,
+  ollamaModel = "",
+  localApiProvider = "",
+  providerOverride = "",
+}) {
+  const strictProviderCandidates = providerOverride
+    ? []
+    : getStrictProviderList(process.env.ORCHESTRATOR_PROVIDER);
   const providerCandidates = strictProviderCandidates.length
     ? strictProviderCandidates
-    : getProviderPriority(ORCHESTRATOR_PROVIDER || "openrouter");
+    : getProviderPriority(providerOverride || ORCHESTRATOR_PROVIDER || "openrouter");
   for (const provider of providerCandidates) {
     try {
       switch (provider) {

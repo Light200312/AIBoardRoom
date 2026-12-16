@@ -74,7 +74,7 @@ function formatTranscript(messages = []) {
 
 // ─── Summarizers ────────────────────────────────────────────
 
-async function summarizeMinimal({ topic, priorSummary, messages }) {
+async function summarizeMinimal({ topic, priorSummary, messages, localApiProvider, providerOverride }) {
   const system = "You are a concise memory summarizer for a discussion assistant.";
   const prompt = `Topic:
 ${topic}
@@ -86,11 +86,25 @@ New transcript excerpt:
 ${formatTranscript(messages) || "No new messages."}
 
 Update the summary in <= 120 words. Focus on durable facts, decisions, and unresolved points. Return only the summary text.`;
-  const text = await callOrchestratorLLM({ system, prompt, temperature: 0.2 });
+  const text = await callOrchestratorLLM({
+    system,
+    prompt,
+    temperature: 0.2,
+    localApiProvider,
+    providerOverride,
+  });
   return String(text || "").trim();
 }
 
-async function summarizeRich({ topic, priorSummary, messages, priorFacts = [], priorQuestions = [] }) {
+async function summarizeRich({
+  topic,
+  priorSummary,
+  messages,
+  priorFacts = [],
+  priorQuestions = [],
+  localApiProvider,
+  providerOverride,
+}) {
   const system = "You are a discussion memory curator. Extract durable knowledge only.";
   const prompt = `Topic:
 ${topic}
@@ -113,7 +127,13 @@ Return strict JSON with:
   "keyFacts": ["up to 6 concise facts"],
   "openQuestions": ["up to 4 unresolved questions"]
 }`;
-  const raw = await callOrchestratorLLM({ system, prompt, temperature: 0.2 });
+  const raw = await callOrchestratorLLM({
+    system,
+    prompt,
+    temperature: 0.2,
+    localApiProvider,
+    providerOverride,
+  });
   try {
     const parsed = JSON.parse(raw);
     return {
@@ -134,7 +154,14 @@ Return strict JSON with:
 
 // ─── Topic Memory Updates ───────────────────────────────────
 
-async function updateTopicMemory({ topic, sessionId = "", messages = [], memoryMode = "minimal" }) {
+async function updateTopicMemory({
+  topic,
+  sessionId = "",
+  messages = [],
+  memoryMode = "minimal",
+  localApiProvider,
+  providerOverride,
+}) {
   if (!topic) return { memory: null, updated: false };
   const key = { topic, sessionId: String(sessionId || "") };
   const existing = await TopicMemory.findOne(key).lean();
@@ -165,6 +192,8 @@ async function updateTopicMemory({ topic, sessionId = "", messages = [], memoryM
       priorFacts: base.keyFacts,
       priorQuestions: base.openQuestions,
       messages: pending,
+      localApiProvider,
+      providerOverride,
     });
     nextSummary = result.summary || base.summary;
     nextFacts = result.keyFacts.length ? result.keyFacts : base.keyFacts;
@@ -174,6 +203,8 @@ async function updateTopicMemory({ topic, sessionId = "", messages = [], memoryM
       topic,
       priorSummary: base.summary,
       messages: pending,
+      localApiProvider,
+      providerOverride,
     });
   }
 
@@ -212,7 +243,15 @@ function formatMemoryBlock(memory, { mode = "minimal", triggerRetrieval = false 
 
 // ─── Context Builder (main export) ──────────────────────────
 
-async function buildContextSummary({ taskGoal, topic, sessionId, messages, memoryMode = "minimal" }) {
+async function buildContextSummary({
+  taskGoal,
+  topic,
+  sessionId,
+  messages,
+  memoryMode = "minimal",
+  localApiProvider,
+  providerOverride,
+}) {
   const resolvedTopic = normalizeTopic(taskGoal, topic);
   const activeContext = summarizeHistory(messages);
 
@@ -227,6 +266,8 @@ async function buildContextSummary({ taskGoal, topic, sessionId, messages, memor
       sessionId,
       messages,
       memoryMode,
+      localApiProvider,
+      providerOverride,
     });
     memory = result.memory || null;
   } catch (_) {

@@ -1,13 +1,27 @@
 import DiscussionReport from "../message/discussionReport.model.js";
 import { generateBoardroomVerdict } from "./boardroom.service.js";
+import { resolveProviderOverride } from "../../shared/agentModelRegistry.js";
 
 export async function createVerdict(req, res) {
   try {
-    const { sessionId = "", topic, messages = [], ollamaModel = "" } = req.body || {};
+    const {
+      sessionId = "",
+      topic,
+      messages = [],
+      ollamaModel = "",
+      apiRoutingMode = "",
+      localApiProvider = "",
+    } = req.body || {};
     if (!topic) return res.status(400).json({ message: "topic is required." });
 
     const generatedAt = Date.now();
-    const result = await generateBoardroomVerdict({ topic, messages, ollamaModel });
+    const result = await generateBoardroomVerdict({
+      topic,
+      messages,
+      ollamaModel,
+      localApiProvider,
+      providerOverride: resolveProviderOverride(apiRoutingMode),
+    });
     const verdict = {
       ...result,
       mode: "boardroom",

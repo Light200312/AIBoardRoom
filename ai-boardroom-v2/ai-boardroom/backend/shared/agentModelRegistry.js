@@ -75,4 +75,18 @@ function resolveAgentModelConfig(agentId, apiRoutingMode = "persona", ollamaMode
   return getAgentModelConfig(agentId, ollamaModel);
 }
 
-export { AGENT_MODEL_MAP, getAgentModelConfig, resolveAgentModelConfig, resolveOllamaModel };
+function resolveProviderOverride(apiRoutingMode = "") {
+  if (apiRoutingMode === "openrouter_only") return "openrouter";
+  if (apiRoutingMode === "ollama_only") return "ollama";
+  if (apiRoutingMode === "deepsearch") return "deepseek";
+  if (["persona", "standard", ""].includes(apiRoutingMode)) return "";
+  return apiRoutingMode;
+}
+
+export {
+  AGENT_MODEL_MAP,
+  getAgentModelConfig,
+  resolveAgentModelConfig,
+  resolveOllamaModel,
+  resolveProviderOverride,
+};
