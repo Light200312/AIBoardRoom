@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { AGENTS as FALLBACK_AGENTS } from "../data/mockData";
 import { DUMMY_DEBATE } from "../data/dummyDebate";
 import { api } from "../lib/api";
 
@@ -10,26 +9,14 @@ function createSessionId() {
 
 function initialGameState() {
   return {
-    mode: "combat",
+    mode: "boardroom",
     setupPhase: "modeSelect",
-    phase: "draft",
-    currentRound: 1,
-    totalRounds: 10,
+    phase: "discussion",
     playerTeam: [],
-    opponentTeam: [],
     maxMembers: 3,
     argumentLimit: 10,
     difficulty: "standard",
-    activeTurn: "player",
-    roundStarter: "player",
-    roundStep: 0,
-    combatLog: [],
-    roundResults: [],
-    lastVerdict: null,
     finalVerdict: null,
-    playerScore: 0,
-    opponentScore: 0,
-    biasLevel: 50,
     topic: "",
     temperature: null,
     sessionId: "",
@@ -89,12 +76,10 @@ const useAppStore = create(
       defaultApi: "localapi",
       fallbackApi: "openrouter",
       localApiProvider: "chatgpt", // sub-provider used when defaultApi === "localapi"
-      agents: FALLBACK_AGENTS,
+      agents: [],
       messages: [],
       discussionHistory: [],
       isLoadingHistory: false,
-      knowledgeGrowth: 45,
-      appreciationLevel: 72,
       isLoadingReply: false,
       followupQuestion: "",
       suggestion: "",
@@ -124,15 +109,20 @@ const useAppStore = create(
         try {
           const [{ user }, { agents }] = await Promise.all([api.me(token), api.listAgents(token)]);
           const nextAgents = Array.isArray(agents) ? agents : [];
-          set((state) => ({
-            user,
-            agents: nextAgents,
-            gameState: {
-              ...state.gameState,
-              playerTeam: reconcileTeam(state.gameState.playerTeam, nextAgents),
-              opponentTeam: reconcileTeam(state.gameState.opponentTeam, nextAgents),
-            },
-          }));
+          set((state) => {
+            const isBoardroomSession = state.gameState.mode === "boardroom";
+            const gameState = isBoardroomSession ? state.gameState : initialGameState();
+            return {
+              user,
+              agents: nextAgents,
+              gameState: {
+                ...gameState,
+                mode: "boardroom",
+                playerTeam: reconcileTeam(gameState.playerTeam, nextAgents),
+              },
+              ...(isBoardroomSession ? {} : { messages: [] }),
+            };
+          });
 	        } catch {
 	          get().signOut();
 	        }
@@ -149,11 +139,11 @@ const useAppStore = create(
             gameState: {
               ...state.gameState,
               playerTeam: reconcileTeam(state.gameState.playerTeam, nextAgents),
-              opponentTeam: reconcileTeam(state.gameState.opponentTeam, nextAgents),
             },
           }));
-	        } catch {
-	          set({ agents: FALLBACK_AGENTS });
+	        } catch (error) {
+	          console.error("Agent reload failed:", error);
+	          set({ agents: [] });
 	        }
       },
 
@@ -177,7 +167,6 @@ const useAppStore = create(
             gameState: {
               ...state.gameState,
               playerTeam: patchTeam(state.gameState.playerTeam),
-              opponentTeam: patchTeam(state.gameState.opponentTeam),
             },
           };
         });
@@ -195,7 +184,6 @@ const useAppStore = create(
             gameState: {
               ...state.gameState,
               playerTeam: state.gameState.playerTeam.filter((a) => a.id !== agentId),
-              opponentTeam: state.gameState.opponentTeam.filter((a) => a.id !== agentId),
             },
           };
         });
@@ -216,66 +204,15 @@ const useAppStore = create(
         return api.findAgentDraft({ name, topic, ollamaModel: get().ollamaModel }, token);
       },
 
-      respondAsAgent: async ({ agentId, taskGoal, messages = [], outputConstraints }) => {
+      generateBoardroomVerdict: async ({ sessionId, topic, messages }) => {
         const token = get().token;
         if (!token) throw new Error("Not authenticated.");
-        const { aiMode, defaultApi, apiRoutingMode, localApiProvider } = get();
-        const effectiveRoutingMode = aiMode === "single" ? defaultApi : apiRoutingMode;
-        return api.respondAgent(
-          agentId,
-          {
-            taskGoal,
-            messages,
-            outputConstraints,
-            apiRoutingMode: effectiveRoutingMode,
-            localApiProvider: get().localApiProvider,
-            ollamaModel: get().ollamaModel,
-            discussionMode: get().gameState.mode,
-            toolCallingEnabled: get().toolCallingEnabled,
-          },
-          token
-        );
-      },
-
-      combatNextOpponentTurn: async ({ topic, opponentTeamIds, userArgument, strategies, difficulty }) => {
-        const token = get().token;
-        if (!token) throw new Error("Not authenticated.");
-        return api.combatNextOpponentTurn(
-          {
-            topic,
-            opponentTeamIds,
-            userArgument,
-            strategies,
-            difficulty,
-            ollamaModel: get().ollamaModel,
-          },
-          token
-        );
-      },
-
-      combatJudgeRound: async ({ topic, playerArgument, opponentArgument }) => {
-        const token = get().token;
-        if (!token) throw new Error("Not authenticated.");
-        return api.combatJudgeRound(
-          { topic, playerArgument, opponentArgument, ollamaModel: get().ollamaModel },
-          token
-        );
-      },
-
-      combatFinalizeVerdict: async ({ sessionId, topic, playerTeam, opponentTeam, combatLog, roundResults, scores, mode = "combat" }) => {
-        const token = get().token;
-        if (!token) throw new Error("Not authenticated.");
-        const { verdict } = await api.combatFinalizeVerdict(
+        const { verdict } = await api.generateBoardroomVerdict(
           {
             sessionId,
             topic,
-            playerTeam,
-            opponentTeam,
-            combatLog,
-            roundResults,
-            scores,
+            messages,
             ollamaModel: get().ollamaModel,
-            mode,
           },
           token
         );
@@ -438,9 +375,8 @@ const useAppStore = create(
               report: reportMap.get(`${entry.sessionId}::${entry.topic}`)?.verdict || null,
               // Reports are only saved after a verdict. Older/in-progress Idea
               // Validation sessions therefore have no report to identify their
-              // mode, but they should still reopen in the Boardroom dashboard
-              // (with its whiteboard), not the legacy Mentor sidebar.
-              mode: reportMap.get(`${entry.sessionId}::${entry.topic}`)?.mode || "boardroom",
+              // Reopen in the Boardroom dashboard with its whiteboard.
+              mode: "boardroom",
             }))
             .sort((a, b) => b.lastTimestamp - a.lastTimestamp);
 
@@ -493,7 +429,7 @@ const useAppStore = create(
         set((state) => ({
           gameState: {
             ...state.gameState,
-            mode: entry.report?.mode || entry.mode || "boardroom",
+            mode: "boardroom",
             setupPhase: "ready",
             phase: "draft",
             topic: entry.topic,
@@ -507,13 +443,10 @@ const useAppStore = create(
         }));
         
         // Load whiteboard if this is a boardroom discussion
-        const mode = entry.report?.mode || entry.mode || "boardroom";
-        if (mode === "boardroom") {
-          get().loadWhiteboard();
-        }
+        get().loadWhiteboard();
       },
 
-      sendMentorMessage: async (text, refersTo = null) => {
+      sendBoardroomMessage: async (text, refersTo = null) => {
         const token = get().token;
         const { gameState, messages } = get();
         if (!token || !text.trim() || !gameState.topic || !gameState.sessionId) return;
@@ -550,13 +483,11 @@ const useAppStore = create(
           text: "Selecting next speaker...",
           timestamp: Date.now(),
         };
-        set((state) => ({
+        set({
           messages: [...mergedMessages, optimisticOrchestratorMessage],
           followupQuestion: "",
           suggestion: "",
-          knowledgeGrowth: Math.min(100, state.knowledgeGrowth + 5),
-          appreciationLevel: Math.min(100, state.appreciationLevel + 2),
-        }));
+        });
 
 	        try {
 	          await api.createMessage(userMessage, token);
@@ -566,7 +497,7 @@ const useAppStore = create(
 
         set({ isLoadingReply: true });
         try {
-          const { aiMode, defaultApi, apiRoutingMode, localApiProvider } = get();
+          const { aiMode, defaultApi, apiRoutingMode } = get();
           const effectiveRoutingMode = aiMode === "single" ? defaultApi : apiRoutingMode;
 
           const result = await api.runOrchestrator(
@@ -584,27 +515,27 @@ const useAppStore = create(
               memoryMode: get().memoryMode,
               topic: gameState.topic,
               sessionId: gameState.sessionId,
-              discussionMode: gameState.mode,
+              discussionMode: "boardroom",
               toolCallingEnabled: get().toolCallingEnabled,
             },
             token
           );
 
-          const scopedMessages = (result.messages || []).filter(
-            (m) => !m.topic || (m.topic === gameState.topic && m.sessionId === gameState.sessionId)
-          );
-          const resolvedMessages = scopedMessages.length ? scopedMessages : get().messages;
+          if (!Array.isArray(result.messages)) {
+            throw new Error("The orchestrator returned an invalid discussion transcript.");
+          }
+          const resolvedMessages = result.messages.map((message) => ({
+            ...message,
+            topic: gameState.topic,
+            sessionId: gameState.sessionId,
+          }));
 
           set({
             messages: resolvedMessages,
             followupQuestion: result.clarifyingQuestion || "",
             suggestion: result.suggestion || "",
-            ...(gameState.mode === "boardroom"
-              ? {
-                  whiteboard: result.whiteboard || get().whiteboard,
-                  suggestVerdict: Boolean(result.suggestVerdict),
-                }
-              : {}),
+            whiteboard: result.whiteboard || get().whiteboard,
+            suggestVerdict: Boolean(result.suggestVerdict),
           });
           get().clearPendingPin();
 
@@ -632,21 +563,22 @@ const useAppStore = create(
               ).catch(() => null)
             )
           );
-	        } catch {
+	        } catch (error) {
+            console.error("Boardroom message orchestration failed:", error);
 	          set((state) => ({
 	            messages: state.messages.filter((m) => m.id !== optimisticMessageId),
-	            followupQuestion: "Temporary orchestration issue. Please send again.",
+	            followupQuestion: error.message || "Temporary orchestration issue. Please send again.",
           }));
         } finally {
           set({ isLoadingReply: false });
         }
       },
 
-      setMode: (mode) =>
+      setMode: () =>
         set(() => ({
           gameState: {
             ...initialGameState(),
-            mode,
+            mode: "boardroom",
             setupPhase: "topicSelect",
           },
           messages: [],
@@ -723,91 +655,10 @@ const useAppStore = create(
       },
 
       completeSetup: async () => {
-        const token = get().token;
-        const { gameState, agents } = get();
-        if (gameState.mode === "combat") {
-          const remainingAgents = agents.filter((a) => !gameState.playerTeam.includes(a));
-          let opponentTeam = remainingAgents.slice(0, gameState.maxMembers);
-          if (token) {
-            try {
-              const result = await api.combatSelectOpponentTeam(
-                {
-                  topic: gameState.topic,
-                  candidateIds: remainingAgents.map((a) => a.id),
-                  count: gameState.maxMembers,
-                  difficulty: gameState.difficulty,
-                  ollamaModel: get().ollamaModel,
-                },
-                token
-              );
-              if (result?.opponentTeam?.length) {
-                opponentTeam = result.opponentTeam;
-              }
-	            } catch {
-	              opponentTeam = remainingAgents.slice(0, gameState.maxMembers);
-	            }
-	          }
-          set({
-            gameState: {
-              ...gameState,
-              opponentTeam,
-              setupPhase: "ready",
-              phase: "coinToss",
-            },
-          });
-          return;
-        }
-        set({
-          gameState: { ...gameState, setupPhase: "ready" },
-        });
+        set((state) => ({
+          gameState: { ...state.gameState, setupPhase: "ready", mode: "boardroom" },
+        }));
       },
-
-      confirmDraft: () =>
-        set((state) => {
-          const remainingAgents = state.agents.filter((a) => !state.gameState.playerTeam.includes(a));
-          return {
-            gameState: {
-              ...state.gameState,
-              opponentTeam: remainingAgents.slice(0, state.gameState.maxMembers),
-              phase: "coinToss",
-            },
-          };
-        }),
-
-      setCombatStarted: () =>
-        set((state) => ({ gameState: { ...state.gameState, phase: "combat" } })),
-
-      applyStrategyRound: () =>
-        set((state) => ({
-          gameState: {
-            ...state.gameState,
-            playerScore: state.gameState.playerScore + 10 + Math.floor(Math.random() * 5),
-            currentRound: Math.min(state.gameState.currentRound + 1, state.gameState.totalRounds),
-          },
-        })),
-
-      setBiasLevel: (biasLevel) =>
-        set((state) => ({ gameState: { ...state.gameState, biasLevel } })),
-
-      updateGameState: (partial) =>
-        set((state) => ({ gameState: { ...state.gameState, ...partial } })),
-
-      appendCombatLog: (entry) =>
-        set((state) => ({
-          gameState: {
-            ...state.gameState,
-            combatLog: [...state.gameState.combatLog, entry],
-          },
-        })),
-
-      addRoundResult: (result) =>
-        set((state) => ({
-          gameState: {
-            ...state.gameState,
-            roundResults: [...state.gameState.roundResults, result],
-            lastVerdict: result,
-          },
-        })),
 
       setApiRoutingMode: (apiRoutingMode) => set({ apiRoutingMode }),
       setOllamaModel: (ollamaModel) => set({ ollamaModel }),

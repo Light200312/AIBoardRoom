@@ -3,7 +3,6 @@
 // ─────────────────────────────────────────────────────────────
 
 import Agent from "./agent.model.js";
-import { runAgentStep } from "./agentRuntime.service.js";
 import {
   findOrDraftAgentByName,
   normalizeAgentDraft,
@@ -146,45 +145,5 @@ export async function findAgent(req, res) {
   } catch (error) {
     console.error("Agent find failed:", error);
     return res.status(500).json({ message: "Failed to find character.", error: error.message });
-  }
-}
-
-// ── POST /:id/respond ────────────────────────────────────────
-export async function agentRespond(req, res) {
-  try {
-    const {
-      taskGoal,
-      messages = [],
-      outputConstraints,
-      apiRoutingMode = "persona",
-      localApiProvider = "",
-      ollamaModel = "",
-      memoryMode = "minimal",
-      topic = "",
-      sessionId = "",
-      discussionMode = "",
-      toolCallingEnabled = false,
-    } = req.body || {};
-    if (!taskGoal) return res.status(400).json({ message: "taskGoal is required." });
-
-    const response = await runAgentStep({
-      agentId: req.params.id,
-      taskGoal,
-      messages,
-      outputConstraints,
-      apiRoutingMode,
-      localApiProvider,
-      ollamaModel,
-      memoryMode,
-      topic,
-      sessionId,
-      discussionMode,
-      toolCallingEnabled,
-    });
-
-    return res.json({ response });
-  } catch (error) {
-    console.error("Agent respond failed:", error);
-    return res.status(500).json({ message: "Agent response failed.", error: error.message });
   }
 }

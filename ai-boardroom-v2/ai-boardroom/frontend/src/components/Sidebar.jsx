@@ -1,28 +1,18 @@
 import {
-  BarChart3,
   LogOut,
   Target,
-  Hammer,
-  TrendingUp,
   History,
   Moon,
   Sun,
   ChevronsLeft,
   ChevronsRight,
-  Lock,
 } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 
-// Sidebar surfaces phase navigation, active session context, and user actions.
-// AI Boardroom only ships Phase 1 (Idea Validation) for now — the other two
-// phases show as locked entries so the roadmap is visible without being usable.
+// Sidebar surfaces Boardroom navigation, active session context, and user actions.
 const PHASE_ITEMS = [
   { id: "boardroom", label: "Idea Validation", icon: Target, available: true },
-  { id: "implementation", label: "Implementation", icon: Hammer, available: false },
-  { id: "scaling", label: "Scaling & Expansion", icon: TrendingUp, available: false },
 ];
-
-const TOOL_ITEMS = [{ id: "analytics", label: "Live Analytics", icon: BarChart3 }];
 
 // Render left rail navigation plus current session summary.
 // `collapsed` shows an icon-only rail instead of the full 256px sidebar.
@@ -162,36 +152,6 @@ function Sidebar({
           </div>
         </div>
 
-        <div>
-          {!collapsed ? (
-            <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-2 px-1">
-              Tools
-            </span>
-          ) : null}
-          <div className="space-y-1">
-            {TOOL_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onTabChange(item.id)}
-                  title={collapsed ? item.label : undefined}
-                  className={`w-full flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-colors ${
-                    collapsed ? "justify-center" : ""
-                  } ${
-                    isActive
-                      ? "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  {!collapsed ? item.label : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </nav>
 
       {/* Footer */}

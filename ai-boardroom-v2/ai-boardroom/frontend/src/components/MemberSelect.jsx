@@ -23,25 +23,6 @@ function MemberSelect({
 }) {
   const updateAgent = useAppStore((s) => s.updateAgent);
   const deleteAgent = useAppStore((s) => s.deleteAgent);
-  const mode = useAppStore((s) => s.gameState.mode);
-  const copyByMode = {
-    "learn-law": {
-      title: "Select Lawmakers",
-      subtitle: "Choose the legal experts you want in this discussion",
-      searchPlaceholder: "Search lawmakers by name, role, era..."
-    },
-    "interview-simulator": {
-      title: "Select Interview Panel",
-      subtitle: "Choose the interviewers for this session",
-      searchPlaceholder: "Search interviewers by name, role, expertise..."
-    },
-    "medical-consulting": {
-      title: "Select Medical Specialists",
-      subtitle: "Choose the specialists for this consultation",
-      searchPlaceholder: "Search specialists by name, role, expertise..."
-    }
-  };
-  const modeCopy = copyByMode[mode];
   const [searchQuery, setSearchQuery] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
   const [editingAgent, setEditingAgent] = useState(null);
@@ -50,9 +31,6 @@ function MemberSelect({
     backstoryLore: "",
     speechStyle: "",
     domain: "",
-    sourceTitle: "",
-    sourceType: "",
-    genre: "",
   });
   const [editError, setEditError] = useState("");
   const [editLoading, setEditLoading] = useState(false);
@@ -69,7 +47,6 @@ function MemberSelect({
       politics: "Politics",
       history: "History",
       science: "Science",
-      fantasy: "Fantasy",
       business: "Business",
       finance: "Finance",
       ethics: "Ethics",
@@ -79,89 +56,19 @@ function MemberSelect({
     []
   );
   const normalizeText = (value = "") => String(value || "").trim().toLowerCase();
-  const featureConfigByMode = useMemo(
-    () => ({
-      "learn-law": {
-        title: "Recommended Lawmakers",
-        subtitle: "Prebuilt legal experts matched to this feature",
-        topics: ["indian law makers"],
-        domains: ["law"],
-        terms: ["law", "legal", "constitution", "constitutional", "rights"],
-        accent: {
-          container: "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40",
-          title: "text-amber-900 dark:text-amber-100",
-          subtitle: "text-amber-700 dark:text-amber-300",
-          badge: "border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/70 dark:text-amber-100",
-        },
-      },
-      "interview-simulator": {
-        title: "Recommended Interview Panel",
-        subtitle: "Prebuilt interviewers matched to this feature",
-        topics: ["interview panel"],
-        domains: ["technology", "human resources", "business"],
-        terms: ["interview", "hiring", "hr", "recruit", "system design"],
-        accent: {
-          container: "border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40",
-          title: "text-sky-900 dark:text-sky-100",
-          subtitle: "text-sky-700 dark:text-sky-300",
-          badge: "border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-700 dark:bg-sky-900/70 dark:text-sky-100",
-        },
-      },
-      "medical-consulting": {
-        title: "Recommended Medical Specialists",
-        subtitle: "Prebuilt doctors and specialists matched to this feature",
-        topics: ["medical specialists"],
-        domains: ["medicine", "medical", "health"],
-        terms: ["doctor", "medical", "medicine", "surgery", "clinical"],
-        accent: {
-          container: "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40",
-          title: "text-emerald-900 dark:text-emerald-100",
-          subtitle: "text-emerald-700 dark:text-emerald-300",
-          badge: "border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-100",
-        },
-      },
-      historical: {
-        title: "Recommended Historians",
-        subtitle: "Prebuilt historians matched to this mode",
-        topics: ["historians"],
-        domains: ["history"],
-        terms: ["history", "historian", "historical"],
-        accent: {
-          container: "border-violet-300 bg-violet-50 dark:border-violet-800 dark:bg-violet-950/40",
-          title: "text-violet-900 dark:text-violet-100",
-          subtitle: "text-violet-700 dark:text-violet-300",
-          badge: "border-violet-300 bg-violet-100 text-violet-900 dark:border-violet-700 dark:bg-violet-900/70 dark:text-violet-100",
-        },
-      },
-      fantasy: {
-        title: "Recommended Fantasy Council",
-        subtitle: "Fictional characters are prioritized for this mode",
-        topics: [],
-        domains: ["fantasy"],
-        terms: ["fantasy", "fictional", "lore"],
-        accent: {
-          container: "border-fuchsia-300 bg-fuchsia-50 dark:border-fuchsia-800 dark:bg-fuchsia-950/40",
-          title: "text-fuchsia-900 dark:text-fuchsia-100",
-          subtitle: "text-fuchsia-700 dark:text-fuchsia-300",
-          badge: "border-fuchsia-300 bg-fuchsia-100 text-fuchsia-900 dark:border-fuchsia-700 dark:bg-fuchsia-900/70 dark:text-fuchsia-100",
-        },
-      },
-      boardroom: {
-        title: "Recommended Business Council",
-        subtitle: "Investor, finance, market, tech, legal, ethics, economics, and ops experts for Idea Validation",
-        topics: ["boardroom council"],
-        domains: ["business", "finance", "technology", "law", "ethics", "economics", "operations"],
-        terms: ["invest", "vc", "finance", "financial", "market", "startup", "business", "legal", "regulat", "ethic", "economic", "operations", "technical", "feasibility"],
-        accent: {
-          container: "border-indigo-300 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/40",
-          title: "text-indigo-900 dark:text-indigo-100",
-          subtitle: "text-indigo-700 dark:text-indigo-300",
-          badge: "border-indigo-300 bg-indigo-100 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-100",
-        },
-      },
-    }),
-    []
-  );
+  const boardroomConfig = {
+    title: "Recommended Business Council",
+    subtitle: "Investor, finance, market, tech, legal, ethics, economics, and ops experts for Idea Validation",
+    topics: ["boardroom council"],
+    domains: ["business", "finance", "technology", "law", "ethics", "economics", "operations"],
+    terms: ["invest", "vc", "finance", "financial", "market", "startup", "business", "legal", "regulat", "ethic", "economic", "operations", "technical", "feasibility"],
+    accent: {
+      container: "border-indigo-300 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/40",
+      title: "text-indigo-900 dark:text-indigo-100",
+      subtitle: "text-indigo-700 dark:text-indigo-300",
+      badge: "border-indigo-300 bg-indigo-100 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-100",
+    },
+  };
   const inferDomain = (agent) => {
     if (agent?.domain) return String(agent.domain).toLowerCase();
     const tagText = (agent.tags || []).map((t) => String(t).toLowerCase());
@@ -185,11 +92,7 @@ function MemberSelect({
     if (roleText.includes("science") || roleText.includes("scientist") || roleText.includes("physician")) return "science";
     return "other";
   };
-  const isFeaturedAgentForMode = (agent) => {
-    const config = featureConfigByMode[mode];
-    if (!config) return false;
-    if (mode === "fantasy") return Boolean(agent?.isFantasy);
-
+  const isFeaturedBoardroomAgent = (agent) => {
     const sourceTopic = normalizeText(agent?.sourceTopic);
     const domain = normalizeText(agent?.domain);
     const haystack = [
@@ -203,55 +106,38 @@ function MemberSelect({
       .join(" ");
 
     return (
-      config.topics.some((topic) => sourceTopic === topic) ||
-      config.domains.some((candidateDomain) => domain === candidateDomain) ||
-      config.terms.some((term) => haystack.includes(term))
+      boardroomConfig.topics.some((topic) => sourceTopic === topic) ||
+      boardroomConfig.domains.some((candidateDomain) => domain === candidateDomain) ||
+      boardroomConfig.terms.some((term) => haystack.includes(term))
     );
   };
-  const scopedAgents = useMemo(() => {
-    if (mode === "fantasy") {
-      return availableAgents.filter((agent) => agent.isFantasy);
-    }
-    return availableAgents;
-  }, [availableAgents, mode]);
-
-  const availableDomains = useMemo(() => {
-    const domainSet = new Set();
-    scopedAgents.forEach((agent) => domainSet.add(inferDomain(agent)));
-    return Array.from(domainSet);
-  }, [scopedAgents]);
+  const availableDomains = [...new Set(availableAgents.map(inferDomain))];
   // Filter experts by searchable profile fields and domain.
-  const filteredAgents = useMemo(() => {
-    const domainFiltered =
-      domainFilter === "all"
-        ? scopedAgents
-        : scopedAgents.filter((agent) => inferDomain(agent) === domainFilter);
-    const q = searchQuery.toLowerCase();
-    if (!searchQuery.trim()) return domainFiltered;
-    return domainFiltered.filter(
-      (agent) => agent.name.toLowerCase().includes(q) || agent.role.toLowerCase().includes(q) || agent.era.toLowerCase().includes(q) || agent.description.toLowerCase().includes(q) || agent.specialAbility.toLowerCase().includes(q)
-    );
-  }, [scopedAgents, searchQuery, domainFilter]);
-  const featuredAgents = useMemo(
-    () =>
-      filteredAgents
-        .filter((agent) => isFeaturedAgentForMode(agent))
-        .sort((left, right) => left.name.localeCompare(right.name)),
-    [filteredAgents, mode]
-  );
-  const featuredAgentIds = useMemo(() => new Set(featuredAgents.map((agent) => agent.id)), [featuredAgents]);
+  const domainFiltered = domainFilter === "all"
+    ? availableAgents
+    : availableAgents.filter((agent) => inferDomain(agent) === domainFilter);
+  const query = searchQuery.toLowerCase();
+  const filteredAgents = !searchQuery.trim()
+    ? domainFiltered
+    : domainFiltered.filter(
+        (agent) => agent.name.toLowerCase().includes(query) || agent.role.toLowerCase().includes(query) || agent.era.toLowerCase().includes(query) || agent.description.toLowerCase().includes(query) || agent.specialAbility.toLowerCase().includes(query)
+      );
+  const featuredAgents = filteredAgents
+    .filter(isFeaturedBoardroomAgent)
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const featuredAgentIds = new Set(featuredAgents.map((agent) => agent.id));
 
-  // Boardroom mode: pre-select the core 4 (Investor, Financial, Market, Tech)
+  // Pre-select the core 4 (Investor, Financial, Market, Tech)
   // once, the first time this screen is entered with nothing selected yet.
   const hasAutoSelectedRef = useRef(false);
   useEffect(() => {
-    if (mode !== "boardroom" || hasAutoSelectedRef.current) return;
+    if (hasAutoSelectedRef.current) return;
     if (selectedAgents.length > 0) {
       hasAutoSelectedRef.current = true;
       return;
     }
     const corePicks = ["brd-001", "brd-002", "brd-003", "brd-004"].filter((id) =>
-      scopedAgents.some((agent) => agent.id === id)
+      availableAgents.some((agent) => agent.id === id)
     );
     if (!corePicks.length) return;
     hasAutoSelectedRef.current = true;
@@ -259,20 +145,14 @@ function MemberSelect({
       onMaxSelectionChange(4);
     }
     corePicks.slice(0, Math.max(maxSelection, 4)).forEach((id) => onToggleAgent(id));
-  }, [mode, scopedAgents, selectedAgents.length, maxSelection, onToggleAgent, onMaxSelectionChange]);
-  const regularAgents = useMemo(
-    () => filteredAgents.filter((agent) => !featuredAgentIds.has(agent.id)),
-    [filteredAgents, featuredAgentIds]
-  );
-  const groupedAgents = useMemo(() => {
-    const groups = {};
-    regularAgents.forEach((agent) => {
-      const key = inferDomain(agent);
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(agent);
-    });
+  }, [availableAgents, selectedAgents.length, maxSelection, onToggleAgent, onMaxSelectionChange]);
+  const regularAgents = filteredAgents.filter((agent) => !featuredAgentIds.has(agent.id));
+  const groupedAgents = regularAgents.reduce((groups, agent) => {
+    const key = inferDomain(agent);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(agent);
     return groups;
-  }, [regularAgents]);
+  }, {});
   const openEditor = (agent) => {
     setEditingAgent(agent);
     setEditDraft({
@@ -280,9 +160,6 @@ function MemberSelect({
       backstoryLore: agent?.backstoryLore || "",
       speechStyle: agent?.speechStyle || "",
       domain: agent?.domain || "",
-      sourceTitle: agent?.sourceTitle || "",
-      sourceType: agent?.sourceType || "",
-      genre: agent?.genre || "",
     });
     setEditError("");
   };
@@ -294,9 +171,6 @@ function MemberSelect({
       backstoryLore: "",
       speechStyle: "",
       domain: "",
-      sourceTitle: "",
-      sourceType: "",
-      genre: "",
     });
     setEditError("");
     setEditLoading(false);
@@ -312,9 +186,6 @@ function MemberSelect({
         backstoryLore: editDraft.backstoryLore?.trim(),
         speechStyle: editDraft.speechStyle?.trim(),
         domain: editDraft.domain?.trim(),
-        sourceTitle: editDraft.sourceTitle?.trim(),
-        sourceType: editDraft.sourceType?.trim(),
-        genre: editDraft.genre?.trim(),
       });
       closeEditor();
     } catch (e) {
@@ -346,10 +217,10 @@ function MemberSelect({
 
           <div className="text-right">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {modeCopy?.title || "Select Council Members"}
+              Select Council Members
             </h1>
             <p className="text-slate-500 dark:text-slate-400 font-mono">
-              {modeCopy?.subtitle || (remaining > 0 ? `Select ${remaining} more members` : "Selection Complete")}
+              {remaining > 0 ? `Select ${remaining} more members` : "Selection Complete"}
             </p>
           </div>
         </div>
@@ -357,7 +228,7 @@ function MemberSelect({
         <div className="mb-4 flex items-end justify-between gap-4">
           <div className="max-w-md w-full">
             <Input
-              placeholder={modeCopy?.searchPlaceholder || "Search experts by name, role, era..."}
+              placeholder="Search experts by name, role, era..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               startAdornment={<Search className="w-4 h-4 text-slate-400" />}
@@ -456,7 +327,7 @@ function MemberSelect({
               </div>
               <div className="flex flex-wrap gap-3">
                 {selectedAgents.map((id) => {
-                  const agent = scopedAgents.find((a) => a.id === id);
+                  const agent = availableAgents.find((a) => a.id === id);
                   if (!agent) return null;
                   return (
                     <div
@@ -490,17 +361,17 @@ function MemberSelect({
           ) : null}
 
           {featuredAgents.length > 0 ? (
-            <div className={`rounded-2xl border p-5 ${featureConfigByMode[mode]?.accent.container || "border-slate-200 bg-slate-50"}`}>
+            <div className={`rounded-2xl border p-5 ${boardroomConfig.accent.container}`}>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h3 className={`text-base font-bold ${featureConfigByMode[mode]?.accent.title || "text-slate-900 dark:text-white"}`}>
-                    {featureConfigByMode[mode]?.title || "Recommended Agents"}
+                  <h3 className={`text-base font-bold ${boardroomConfig.accent.title}`}>
+                    {boardroomConfig.title}
                   </h3>
-                  <p className={`text-sm ${featureConfigByMode[mode]?.accent.subtitle || "text-slate-600 dark:text-slate-300"}`}>
-                    {featureConfigByMode[mode]?.subtitle || "Mode-relevant agents are highlighted here first."}
+                  <p className={`text-sm ${boardroomConfig.accent.subtitle}`}>
+                    {boardroomConfig.subtitle}
                   </p>
                 </div>
-                <span className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${featureConfigByMode[mode]?.accent.badge || "border-slate-300 bg-white text-slate-700"}`}>
+                <span className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${boardroomConfig.accent.badge}`}>
                   Featured
                 </span>
               </div>
@@ -687,32 +558,10 @@ function MemberSelect({
           />
           <Input
             label="Domain"
-            placeholder="politics, tech, fantasy, law..."
+            placeholder="business, finance, technology, law..."
             value={editDraft.domain}
             onChange={(e) => setEditDraft((d) => ({ ...d, domain: e.target.value }))}
           />
-          {editingAgent?.isFantasy ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <Input
-                label="From (book/series)"
-                placeholder="e.g. The Lord of the Rings"
-                value={editDraft.sourceTitle}
-                onChange={(e) => setEditDraft((d) => ({ ...d, sourceTitle: e.target.value }))}
-              />
-              <Input
-                label="Type"
-                placeholder="webnovel, webseries, movie, tv..."
-                value={editDraft.sourceType}
-                onChange={(e) => setEditDraft((d) => ({ ...d, sourceType: e.target.value }))}
-              />
-              <Input
-                label="Genre"
-                placeholder="fantasy, sci-fi, myth..."
-                value={editDraft.genre}
-                onChange={(e) => setEditDraft((d) => ({ ...d, genre: e.target.value }))}
-              />
-            </div>
-          ) : null}
         </DialogContent>
         <DialogFooter>
           <Button variant="secondary" onClick={closeEditor} disabled={editLoading}>

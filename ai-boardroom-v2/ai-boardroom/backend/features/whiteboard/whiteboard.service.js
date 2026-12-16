@@ -26,12 +26,11 @@ import { extractFirstJsonObject, generateMessageId } from "../../shared/helpers.
 
 async function getOrCreateWhiteboard(sessionId, topic = "") {
   if (!sessionId) return { sessionId: "", topic, problems: [], openQuestions: [], updatedAt: Date.now() };
-  let board = await Whiteboard.findOne({ sessionId }).lean();
-  if (!board) {
-    const created = await Whiteboard.create({ sessionId, topic, problems: [], openQuestions: [] });
-    board = created.toObject();
-  }
-  return board;
+  return Whiteboard.findOneAndUpdate(
+    { sessionId },
+    { $setOnInsert: { sessionId, topic, problems: [], openQuestions: [] } },
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
+  ).lean();
 }
 
 async function saveWhiteboard(sessionId, board) {
@@ -45,7 +44,7 @@ async function saveWhiteboard(sessionId, board) {
   const updated = await Whiteboard.findOneAndUpdate(
     { sessionId },
     { $set: payload, $setOnInsert: { sessionId } },
-    { new: true, upsert: true }
+    { returnDocument: "after", upsert: true }
   ).lean();
   return updated;
 }

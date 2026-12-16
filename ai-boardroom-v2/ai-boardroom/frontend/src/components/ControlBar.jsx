@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Users, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "./ui/Button";
 import { useAppStore } from "../store/useAppStore";
 
@@ -17,13 +17,9 @@ function getSessionDisplayCode(sessionId) {
 // Routing/model settings live on the Profile page now (see ProfilePage.jsx).
 function ControlBar({ onConcludeDebate, onNewSession, isGeneratingReport = false }) {
   const [exportError, setExportError] = useState("");
-  const resetSession = useAppStore((state) => state.resetSession);
   const sessionId = useAppStore((state) => state.gameState.sessionId);
-  const mode = useAppStore((state) => state.gameState.mode);
-  const roundResults = useAppStore((state) => state.gameState.roundResults);
-  const combatLog = useAppStore((state) => state.gameState.combatLog);
   const sessionDisplayCode = getSessionDisplayCode(sessionId);
-  const canConcludeDebate = mode === "combat" ? roundResults.length > 0 || combatLog.length > 1 : true;
+  const canConcludeDebate = Boolean(sessionId);
 
   const handlePrimaryAction = async () => {
     setExportError("");
@@ -32,13 +28,6 @@ function ControlBar({ onConcludeDebate, onNewSession, isGeneratingReport = false
       return;
     }
     await onConcludeDebate();
-  };
-
-  const handleNewSession = () => {
-    resetSession();
-    if (typeof onNewSession === "function") {
-      onNewSession();
-    }
   };
 
   return (
@@ -52,9 +41,6 @@ function ControlBar({ onConcludeDebate, onNewSession, isGeneratingReport = false
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="secondary" size="small" leftIcon={<Users className="w-4 h-4" />}>
-          Audience Mode
-        </Button>
         <Button variant="secondary" size="small" onClick={handlePrimaryAction} disabled={!canConcludeDebate} loading={isGeneratingReport}>
           Conclude Debate
         </Button>
@@ -62,7 +48,7 @@ function ControlBar({ onConcludeDebate, onNewSession, isGeneratingReport = false
           variant="primary"
           size="small"
           leftIcon={<Plus className="w-4 h-4" />}
-          onClick={handleNewSession}
+          onClick={onNewSession}
         >
           New Debate
         </Button>

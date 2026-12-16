@@ -1,7 +1,5 @@
 import Agent from "../features/agent/agent.model.js";
-import Message from "../features/message/message.model.js";
-import { AGENTS, MENTOR_MOCK_MESSAGES } from "./mockData.js";
-import { world_leaders, business_men, historians, medical_specialists, interview_panel, law_makers, boardroom_council } from "./preBuildAgents.js";
+import { boardroom_council } from "./preBuildAgents.js";
 
 function enrichDescription(agent) {
   const methodsByRole = {
@@ -26,12 +24,9 @@ function enrichDescription(agent) {
 }
 
 async function seedDatabase() {
-  const prebuiltAgents = [...world_leaders, ...business_men, ...historians, ...medical_specialists, ...interview_panel, ...law_makers, ...boardroom_council];
-  const mergedAgents = [...AGENTS, ...prebuiltAgents].reduce((acc, agent) => { acc.set(agent.id, agent); return acc; }, new Map());
-  const enrichedAgents = Array.from(mergedAgents.values()).map((agent) => ({ ...agent, description: enrichDescription(agent) }));
+  const enrichedAgents = boardroom_council.map((agent) => ({ ...agent, description: enrichDescription(agent) }));
 
   await Promise.all(enrichedAgents.map((agent) => Agent.updateOne({ id: agent.id }, { $set: agent }, { upsert: true })));
-  await Promise.all(MENTOR_MOCK_MESSAGES.map((message) => Message.updateOne({ id: message.id }, { $set: message }, { upsert: true })));
 }
 
 export { seedDatabase };

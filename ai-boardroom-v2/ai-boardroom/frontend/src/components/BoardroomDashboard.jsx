@@ -25,7 +25,7 @@ function BoardroomDashboard({ topic, members, onRequestVerdict }) {
   const token = useAppStore((state) => state.token);
   const sessionId = useAppStore((state) => state.gameState.sessionId);
   const loadMessages = useAppStore((state) => state.loadMessages);
-  const sendMentorMessage = useAppStore((state) => state.sendMentorMessage);
+  const sendBoardroomMessage = useAppStore((state) => state.sendBoardroomMessage);
   const whiteboard = useAppStore((state) => state.whiteboard);
   const isLoadingWhiteboard = useAppStore((state) => state.isLoadingWhiteboard);
   const suggestVerdict = useAppStore((state) => state.suggestVerdict);
@@ -92,7 +92,7 @@ function BoardroomDashboard({ topic, members, onRequestVerdict }) {
     if (!inputValue.trim() || isReplaying) return;
     const text = inputValue;
     setInputValue("");
-    await sendMentorMessage(text, pendingPin);
+    await sendBoardroomMessage(text, pendingPin);
   };
 
   const handleStartReplay = () => {

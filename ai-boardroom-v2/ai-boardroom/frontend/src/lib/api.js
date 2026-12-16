@@ -16,7 +16,9 @@ async function request(path, { method = "GET", body, token } = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.message || "Request failed");
+    const message = data.message || "Request failed";
+    const detail = import.meta.env.DEV && typeof data.error === "string" ? ` (${data.error})` : "";
+    throw new Error(`${message}${detail}`);
   }
   return data;
 }
@@ -45,27 +47,13 @@ const api = {
     request("/agents/suggest", { method: "POST", body: payload, token }),
   findAgentDraft: (payload, token) =>
     request("/agents/find", { method: "POST", body: payload, token }),
-  respondAgent: (agentId, payload, token) =>
-    request(`/agents/${agentId}/respond`, { method: "POST", body: payload, token }),
   listMessages: (token, params) => request(`/messages${toQuery(params)}`, { token }),
   createMessage: (payload, token) =>
     request("/messages", { method: "POST", body: payload, token }),
   runOrchestrator: (payload, token) =>
     request("/orchestrator/run", { method: "POST", body: payload, token }),
-  combatSelectOpponentTeam: (payload, token) =>
-    request("/combat/opponent/select-team", { method: "POST", body: payload, token }),
-  combatNextOpponentTurn: (payload, token) =>
-    request("/combat/opponent/next-turn", { method: "POST", body: payload, token }),
-  combatJudgeRound: (payload, token) =>
-    request("/combat/judge", { method: "POST", body: payload, token }),
-  combatFinalizeVerdict: (payload, token) =>
-    request("/combat/verdict", { method: "POST", body: payload, token }),
-  generateLawPanel: (payload, token) =>
-    request("/features/law-panel", { method: "POST", body: payload, token }),
-  generateInterviewPanel: (payload, token) =>
-    request("/features/interview-panel", { method: "POST", body: payload, token }),
-  generateMedicalPanel: (payload, token) =>
-    request("/features/medical-panel", { method: "POST", body: payload, token }),
+  generateBoardroomVerdict: (payload, token) =>
+    request("/boardroom/verdict", { method: "POST", body: payload, token }),
   getWhiteboard: (params, token) => request(`/whiteboard${toQuery(params)}`, { token }),
   applyWhiteboardOp: (payload, token) =>
     request("/whiteboard/op", { method: "POST", body: payload, token }),

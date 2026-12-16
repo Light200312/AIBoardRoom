@@ -8,8 +8,7 @@ import authRoutes from "./features/auth/auth.routes.js";
 import agentRoutes from "./features/agent/agent.routes.js";
 import messageRoutes from "./features/message/message.routes.js";
 import orchestratorRoutes from "./features/orchestrator/orchestrator.routes.js";
-import combatRoutes from "./features/combat/combat.routes.js";
-import featuresRoutes from "./features/panels/panels.routes.js";
+import boardroomRoutes from "./features/boardroom/boardroom.routes.js";
 import whiteboardRoutes from "./features/whiteboard/whiteboard.routes.js";
 
 dotenv.config();
@@ -52,8 +51,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/agents", agentRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/orchestrator", orchestratorRoutes);
-app.use("/api/combat", combatRoutes);
-app.use("/api/features", featuresRoutes);
+app.use("/api/boardroom", boardroomRoutes);
 app.use("/api/whiteboard", whiteboardRoutes);
 
 // Connect DB, seed default data, then start listening.

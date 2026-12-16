@@ -399,28 +399,32 @@ Rules:
 - return strict JSON: {"agentId":"<id>","reason":"<short reason>"}`;
   
   // Call the LLM with low temperature for deterministic selection
-  const raw = await callOrchestratorLLM({ system, prompt, temperature: 0.2, ollamaModel });
-  
+  let raw = "";
   try {
-    // Parse the LLM response
-    const parsed = JSON.parse(raw);
-    const selectedId = String(parsed.agentId || "");
-    
-    // Validation checks
-    const isValid = candidates.some((c) => String(c.id) === selectedId); // Verify agent exists
-    const selectedProfile = profiles.find((c) => c.id === selectedId);
-    const isRepeat = selectedId && lastSpeakerId && selectedId === String(lastSpeakerId) && candidates.length > 1; // Check for immediate repetition
-    const fairOverride = shouldOverrideForFairness(selectedProfile, eligible); // Check for fairness violations
-    
-    // Accept selection only if it passes all validation checks
-    if (isValid && !isRepeat && !fairOverride) {
-      return {
-        agentId: selectedId,
-        reason: String(parsed.reason || "Selected for relevance.")
-      };
+    raw = await callOrchestratorLLM({ system, prompt, temperature: 0.2, ollamaModel });
+  } catch (error) {
+    console.warn("Dynamic speaker selection failed; using fair rotation:", error.message);
+  }
+
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const selectedId = String(parsed.agentId || "");
+
+      const isValid = candidates.some((c) => String(c.id) === selectedId);
+      const selectedProfile = profiles.find((c) => c.id === selectedId);
+      const isRepeat = selectedId && lastSpeakerId && selectedId === String(lastSpeakerId) && candidates.length > 1;
+      const fairOverride = shouldOverrideForFairness(selectedProfile, eligible);
+
+      if (isValid && !isRepeat && !fairOverride) {
+        return {
+          agentId: selectedId,
+          reason: String(parsed.reason || "Selected for relevance.")
+        };
+      }
+    } catch (_) {
+      // Invalid model output falls through to fair rotation.
     }
-  } catch (_) {
-    // Silently fall through to fallback if JSON parsing fails
   }
   
   // Fallback: Use fair rotation when LLM selection fails or is invalid
