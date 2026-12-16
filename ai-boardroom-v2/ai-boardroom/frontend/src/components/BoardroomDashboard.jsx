@@ -138,14 +138,19 @@ function BoardroomDashboard({ topic, members, onRequestVerdict }) {
     <div className="grid grid-cols-12 gap-6 h-[calc(100vh-7rem)]">
       <div className="col-span-8 flex flex-col min-h-0">
         <div className="bg-white dark:bg-slate-800 border-2 border-b-0 border-dashed border-slate-300 dark:border-slate-700 rounded-t-xl px-4 py-3 flex-shrink-0">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Council Discussion</h2>
-              <span className="text-sm text-slate-500 dark:text-slate-400 font-mono truncate">— {topic}</span>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex min-w-0 flex-1 items-baseline gap-2">
+              <h2 className="shrink-0 text-base font-bold text-slate-900 dark:text-white">Council Discussion</h2>
+              <span
+                className="min-w-0 truncate text-sm text-slate-500 dark:text-slate-400 font-mono"
+                title={`Topic: ${topic}`}
+              >
+                — {topic}
+              </span>
             </div>
             
             {/* Replay Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {isReplaying ? (
                 <>
                   {/* Replay Mode Indicator */}
@@ -197,6 +202,7 @@ function BoardroomDashboard({ topic, members, onRequestVerdict }) {
                   variant="secondary"
                   onClick={handleStartReplay}
                   leftIcon={<Play className="w-3.5 h-3.5" />}
+                  disabled
                 >
                   Replay Demo
                 </Button>

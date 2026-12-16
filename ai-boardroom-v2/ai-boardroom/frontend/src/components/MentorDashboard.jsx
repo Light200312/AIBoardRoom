@@ -168,8 +168,8 @@ function MentorDashboard({ topic, members }) {
   };
 
   return (
-    <div className="grid grid-cols-12 gap-6 h-[calc(100vh-7rem)]">
-      <div className="col-span-9 flex flex-col min-h-0">
+    <div className="grid min-w-0 grid-cols-1 gap-4 h-[calc(100vh-7rem)] lg:grid-cols-12 lg:gap-6">
+      <div className="flex min-w-0 flex-col min-h-0 lg:col-span-9">
         {toolToasts.length ? (
           <div className="fixed right-6 top-24 z-30 space-y-2">
             {toolToasts.map((toast) => (
@@ -183,27 +183,34 @@ function MentorDashboard({ topic, members }) {
             ))}
           </div>
         ) : null}
-        <Card className="flex-1 flex flex-col overflow-hidden border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex-shrink-0">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Council Discussion</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 font-mono">Topic: {topic}</p>
+        <Card className="flex-1 flex flex-col overflow-hidden border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 overflow-x-hidden">
+          <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex-shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  Council Discussion
+                </h2>
+                <p
+                  className="truncate text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-mono"
+                  title={`Topic: ${topic}`}
+                >
+                  Topic: {topic}
+                </p>
               </div>
               
               {/* Replay Controls */}
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                 {isReplaying ? (
                   <>
                     {/* Replay Mode Indicator */}
-                    <div className="px-3 py-1.5 rounded-full bg-red-100 dark:bg-red-900/40 border border-red-300 dark:border-red-700">
-                      <span className="text-xs font-bold text-red-700 dark:text-red-300 uppercase tracking-wider">
+                    <div className="px-2 py-1 rounded-full bg-red-100 dark:bg-red-900/40 border border-red-300 dark:border-red-700">
+                      <span className="text-[10px] sm:text-xs font-bold text-red-700 dark:text-red-300 uppercase tracking-wider">
                         Replay Mode
                       </span>
                     </div>
                     
                     {/* Progress */}
-                    <div className="text-xs font-mono text-slate-600 dark:text-slate-400">
+                    <div className="text-[10px] sm:text-xs font-mono text-slate-600 dark:text-slate-400">
                       {replayCurrentIndex} / {replayMessages.length}
                     </div>
                     
@@ -211,7 +218,7 @@ function MentorDashboard({ topic, members }) {
                     <select
                       value={replaySpeed}
                       onChange={(e) => setReplaySpeed(Number(e.target.value))}
-                      className="h-8 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 text-xs text-slate-700 dark:text-slate-200"
+                      className="h-8 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-1.5 text-xs text-slate-700 dark:text-slate-200"
                     >
                       <option value={0.5}>0.5x</option>
                       <option value={1}>1x</option>
@@ -222,7 +229,7 @@ function MentorDashboard({ topic, members }) {
                     {/* Play/Pause */}
                     <button
                       onClick={toggleReplayPlayPause}
-                      className="p-2 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200"
+                      className="p-1.5 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200"
                       title={isPlaying ? "Pause" : "Play"}
                     >
                       {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -231,7 +238,7 @@ function MentorDashboard({ topic, members }) {
                     {/* Stop */}
                     <button
                       onClick={stopReplay}
-                      className="p-2 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400"
+                      className="p-1.5 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400"
                       title="Stop Replay"
                     >
                       <StopCircle className="w-4 h-4" />
@@ -245,6 +252,7 @@ function MentorDashboard({ topic, members }) {
                       variant="secondary"
                       onClick={handleStartReplay}
                       leftIcon={<Play className="w-4 h-4" />}
+                      disabled
                     >
                       Replay Demo
                     </Button>
@@ -387,7 +395,7 @@ function MentorDashboard({ topic, members }) {
         </Card>
       </div>
 
-      <div className="col-span-3 h-full overflow-y-auto">
+      <div className="min-w-0 h-full overflow-y-auto lg:col-span-3">
         <div className="sticky top-0 space-y-6">
           <KnowledgeGrowth value={knowledgeGrowth} />
           <AppreciationMeter value={appreciationLevel} />

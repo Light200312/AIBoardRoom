@@ -15,8 +15,9 @@ function getSessionDisplayCode(sessionId) {
 
 // ControlBar shows session-level actions and live status.
 // Routing/model settings live on the Profile page now (see ProfilePage.jsx).
-function ControlBar({ onConcludeDebate, isGeneratingReport = false }) {
+function ControlBar({ onConcludeDebate, onNewSession, isGeneratingReport = false }) {
   const [exportError, setExportError] = useState("");
+  const resetSession = useAppStore((state) => state.resetSession);
   const sessionId = useAppStore((state) => state.gameState.sessionId);
   const mode = useAppStore((state) => state.gameState.mode);
   const roundResults = useAppStore((state) => state.gameState.roundResults);
@@ -31,6 +32,13 @@ function ControlBar({ onConcludeDebate, isGeneratingReport = false }) {
       return;
     }
     await onConcludeDebate();
+  };
+
+  const handleNewSession = () => {
+    resetSession();
+    if (typeof onNewSession === "function") {
+      onNewSession();
+    }
   };
 
   return (
@@ -50,7 +58,12 @@ function ControlBar({ onConcludeDebate, isGeneratingReport = false }) {
         <Button variant="secondary" size="small" onClick={handlePrimaryAction} disabled={!canConcludeDebate} loading={isGeneratingReport}>
           Conclude Debate
         </Button>
-        <Button variant="primary" size="small" leftIcon={<Plus className="w-4 h-4" />}>
+        <Button
+          variant="primary"
+          size="small"
+          leftIcon={<Plus className="w-4 h-4" />}
+          onClick={handleNewSession}
+        >
           New Debate
         </Button>
       </div>

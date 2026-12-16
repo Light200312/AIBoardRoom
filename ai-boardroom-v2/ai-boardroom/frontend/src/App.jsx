@@ -965,6 +965,9 @@ function App() {
       <div className={`flex-1 ${sidebarCollapsed ? "ml-[72px]" : "ml-64"} flex flex-col h-full overflow-hidden relative dark:bg-slate-900 transition-all duration-200`}>
         <ControlBar
           onConcludeDebate={handleViewReport}
+          onNewSession={() => {
+            setActiveTab("arena");
+          }}
           isGeneratingReport={isGeneratingReport}
         />
         {gameState.mode !== "boardroom" && activeTab !== "profile" ? (
